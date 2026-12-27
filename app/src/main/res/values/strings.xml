@@ -58,4 +58,11 @@
     <string name="guide_loading">Loading programme guide…</string>
     <string name="guide_unavailable">Programme guide unavailable</string>
     <string name="guide_now">Now · %1$s</string>
+    <string name="background_playback">Background playback</string>
+    <string name="background_explanation">ListenTv keeps audio playing when the screen is off. Allow unrestricted battery use if your phone interrupts playback. Confirm the Android request; some phones also need background activity enabled in App settings.</string>
+    <string name="background_restricted">Android currently restricts this app in the background. Set battery use to Unrestricted in App settings.</string>
+    <string name="background_optimized">Battery optimization is active. You can allow ListenTv to keep running while you listen.</string>
+    <string name="background_allowed">Android battery optimization is already disabled for ListenTv. If playback still stops, check any additional restrictions in your phone’s App settings.</string>
+    <string name="allow_background">Allow background playback</string>
+    <string name="app_settings">App settings</string>
 </resources>

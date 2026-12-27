@@ -2,7 +2,7 @@
 
 Listen to live television as audio, with background playback and Android Auto.
 
-**Stable version 1.4.1 · Android 6.0+ · GPL-3.0-or-later**
+**Stable version 1.5.0 · Android 6.0+ · GPL-3.0-or-later**
 
 Copyright © 2026 Gianrolando Scaringi.
 
@@ -87,7 +87,7 @@ private release signing key is used.
 
 ## Install the stable app
 
-Download the signed `ListenTv-1.4.1.apk` from [GitHub Releases](https://github.com/gianrolando/ListenTv/releases).
+Download the signed `ListenTv-1.5.0.apk` from [GitHub Releases](https://github.com/gianrolando/ListenTv/releases).
 Each published release includes an APK and a SHA-256 checksum. The stable release is signed with a dedicated release key,
 and is not a debug build. Keep using the same release key for subsequent updates.
 
@@ -108,6 +108,31 @@ chips to narrow the catalog. The top-right menu offers custom sources,
 **About ListenTv** and audio playback information. About includes copyright,
 GPL license text and component credits. The diagnostics menu has been removed.
 Long-press a custom source to remove it.
+
+## Screen-off and background listening — 1.5.0
+
+The audio player lives in a foreground media service, with media notification
+controls and CPU/network wake handling. Active playback keeps its controller
+connection across screen-off; UI updates are detached until the app returns.
+Removing the task during a temporary rebuffer no longer counts as a stop request.
+Pause and Stop remain available from the app and system media controls.
+
+On the first channel selection, if battery optimization is active, ListenTv offers
+an explanation and an **Allow background playback** button. Confirm Android's
+battery exemption request to allow listening with the screen off. You can reopen
+this from the menu's **Background playback** entry. If your device already grants
+the exemption but still restricts the app, use **App settings** and set battery
+use to **Unrestricted** / enable background activity as your manufacturer allows.
+ListenTv cannot silently override user settings, force-stop or manufacturer policies.
+
+## Channel sources checked — 2026-12-27
+
+All 51 official source inputs were rechecked; 49 returned valid manifests/playlists.
+K2 and Frisbee returned HTTP 504 on both official HLS and DASH alternatives.
+Discovery resolution now validates the selected manifest and tries the other
+official format when the preferred source fails. See [CHANNEL_STATUS.md](CHANNEL_STATUS.md)
+for the complete channel-by-channel result. DRM playback still depends on the device,
+broadcaster authorization and geographic/programme restrictions.
 
 ## Android Auto
 

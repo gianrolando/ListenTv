@@ -58,4 +58,11 @@
     <string name="guide_loading">Caricamento guida programmi…</string>
     <string name="guide_unavailable">Guida programmi non disponibile</string>
     <string name="guide_now">In onda · %1$s</string>
+    <string name="background_playback">Riproduzione in background</string>
+    <string name="background_explanation">ListenTv continua a riprodurre audio a schermo spento. Consenti l’uso della batteria senza restrizioni se il telefono interrompe l’ascolto. Conferma la richiesta di Android; su alcuni telefoni occorre anche abilitare l’attività in background nelle impostazioni dell’app.</string>
+    <string name="background_restricted">Android limita questa app in background. Imposta l’uso della batteria su Senza restrizioni nelle impostazioni dell’app.</string>
+    <string name="background_optimized">L’ottimizzazione della batteria è attiva. Puoi consentire a ListenTv di restare in esecuzione durante l’ascolto.</string>
+    <string name="background_allowed">L’ottimizzazione della batteria è già disattivata per ListenTv. Se l’ascolto si interrompe, controlla eventuali altre restrizioni nelle impostazioni dell’app sul telefono.</string>
+    <string name="allow_background">Consenti ascolto in background</string>
+    <string name="app_settings">Impostazioni app</string>
 </resources>

@@ -5,9 +5,10 @@ android {
     defaultConfig {
         applicationId = "it.gianrolando.listentv"
         minSdk = 23
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.4.1"
+        versionCode = 15
+        versionName = "1.5.0"
     }
     buildTypes {
         getByName("release") { isDebuggable = false; isMinifyEnabled = false }
@@ -20,6 +21,8 @@ android {
     }
 }
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("net.sf.kxml:kxml2:2.3.0")

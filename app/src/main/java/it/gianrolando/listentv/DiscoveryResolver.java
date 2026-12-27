@@ -73,9 +73,19 @@ final class DiscoveryResolver {
             .getJSONObject("data")
             .getJSONObject("attributes")
             .getJSONArray("streaming");
-    // Some channels provide HLS only. Do not require DASH to be present.
+    return selectStream(streams, address -> http.get(address, Map.of()));
+  }
+
+  interface ManifestReader {
+    String read(String address) throws Exception;
+  }
+
+  static StreamResolver.Source selectStream(JSONArray streams, ManifestReader reader)
+      throws Exception {
+    Exception unavailable = null;
+    // Validate the preferred source, then try the official alternative if its CDN is unavailable.
     for (String type : List.of("hls", "dash"))
-      for (int i = 0; i < streams.length(); i++) {
+      for (int i = 0; i < Math.min(streams.length(), 16); i++) {
         JSONObject stream = streams.getJSONObject(i);
         if (!type.equalsIgnoreCase(stream.optString("type")) || stream.optString("url").isEmpty())
           continue;
@@ -84,14 +94,25 @@ final class DiscoveryResolver {
             && (protection.optBoolean("drmEnabled", false)
                 || protection.optBoolean("clearkeyEnabled", false))) continue;
         String url = stream.getString("url");
-        StreamResolver.requireHttps(url);
-        // Authorization is used only for the API, never passed to a stream CDN.
-        return new StreamResolver.Source(
-            url,
-            null,
-            Map.of(),
-            type.equals("hls") ? MimeTypes.APPLICATION_M3U8 : MimeTypes.APPLICATION_MPD);
+        try {
+          StreamResolver.requireHttps(url);
+          // API authorization must never be forwarded to the stream CDN.
+          String manifest = reader.read(url);
+          if (type.equals("hls")
+              ? !manifest.trim().startsWith("#EXTM3U")
+              : !java.util.regex.Pattern.compile("<(?:[A-Za-z0-9_]+:)?MPD\\b")
+                  .matcher(manifest)
+                  .find()) throw new IOException("Invalid Discovery live manifest.");
+          return new StreamResolver.Source(
+              url,
+              null,
+              Map.of(),
+              type.equals("hls") ? MimeTypes.APPLICATION_M3U8 : MimeTypes.APPLICATION_MPD);
+        } catch (Exception failure) {
+          unavailable = failure;
+        }
       }
-    throw new IOException("No supported Discovery live stream is available.");
+    throw new IOException(
+        "No reachable supported Discovery live stream is available.", unavailable);
   }
 }

@@ -20,7 +20,7 @@ public final class StreamResolver {
     this.context = context.getApplicationContext();
   }
 
-  static final String USER_AGENT = "listentv/1.4.1 (Android; audio player)";
+  static final String USER_AGENT = "listentv/1.5.0 (Android; audio player)";
 
   static final class HttpStatusException extends IOException {
     HttpStatusException(int status) {

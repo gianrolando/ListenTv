@@ -141,6 +141,14 @@ public final class PlaybackService extends MediaLibraryService {
   }
 
   @Override
+  public void onTaskRemoved(Intent rootIntent) {
+    // A temporary rebuffer is still active listening, even while isPlaying() is false.
+    if (!isPlaybackOngoing()
+        || !BackgroundPlayback.active(player.getPlayWhenReady(), player.getPlaybackState()))
+      pauseAllPlayersAndStopSelf();
+  }
+
+  @Override
   public MediaLibrarySession onGetSession(MediaSession.ControllerInfo info) {
     return session;
   }

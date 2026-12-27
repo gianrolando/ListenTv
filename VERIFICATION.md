@@ -302,3 +302,14 @@ pages directly and sends the new La7Play Origin/Referer for DRM requests.
 - APK: ListenTv-1.4.1.apk, versionCode 14, 6,442,612 bytes; SHA-256 ae3c5433a537895776300253a3a100738ddc8eda39590cdc639cd84af8bc037b.
 - v1/v2/v3 signatures verified; certificate SHA-256 8f473cc34b872ae99d4e630ded22ec544a0c6440981c8774318908e8ab887795 matches the established release key.
 - Hardware Widevine/Android Auto verification and confirmation of the reported playback fix remain outstanding.
+
+
+## 1.5.0 — 2026-12-27
+
+- All 51 built-in official resolver inputs checked from the local network: 49 valid manifests/HLS media playlists, K2 and Frisbee HTTP 504 for both official HLS/DASH variants. See CHANNEL_STATUS.md. No DRM audio was decrypted by this probe.
+- Active/resolving phone controller bindings survive Activity.onStop (screen-off); UI listeners/timers detach there. Activity.onDestroy always releases the controller. Paused/idle activity bindings release on stop.
+- MediaLibraryService, mediaPlayback foreground-service type, WAKE_LOCK and network wake mode remain in place. Task removal during rebuffering now keeps ongoing playback instead of treating isPlaying=false as a stop.
+- Added user-initiated Android battery-optimization exemption with REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, current restriction status, one-time offer and menu access. App details provide access to manufacturer-specific restrictions. No user setting is changed without Android confirmation.
+- Added an instrumentation test against the production service. It plays a looping, generated silent WAV via a custom HTTPS source, disconnects its observer controller, sends Home/screen-off, waits 30 seconds, checks the foreground service and advancing position, finishes the activity and checks continued playback before Pause/cleanup. It does not test broadcaster DRM or a manufacturer's power manager. The fixture exists only in androidTest sources.
+- Added five regression cases for buffering/pause lifecycle decisions and Discovery fallback, protected-stream rejection and invalid manifests.
+- CI, APK and screen-off test results pending below.

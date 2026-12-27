@@ -28,19 +28,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Run regression tests, build APK and run Android lint
-        run: gradle --no-daemon :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:lintRelease
+        run: gradle --no-daemon :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease
       - name: Print failed unit-test diagnostics
         if: failure()
         run: find app/build/test-results -name '*.xml' -exec cat {} \;
       - name: Prepare unsigned release for private local signing
         run: |
           mkdir -p release-build
-          cp app/build/outputs/apk/release/app-release-unsigned.apk release-build/ListenTv-1.4.1-unsigned.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release-build/ListenTv-1.5.0-unsigned.apk
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" release-build/apksigner.jar
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging release-build/ListenTv-1.4.1-unsigned.apk > release-build/build-info.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging release-build/ListenTv-1.5.0-unsigned.apk > release-build/build-info.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ListenTv-1.4.1-unsigned-build
+          name: ListenTv-1.5.0-unsigned-build
           path: release-build/*
           if-no-files-found: error
           retention-days: 30
@@ -48,6 +48,12 @@ jobs:
         with:
           name: ListenTv-ui-test-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ListenTv-background-test-apk
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
           retention-days: 7
       - name: Print lint diagnostics
@@ -74,6 +80,10 @@ jobs:
         with:
           name: ListenTv-ui-test-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ListenTv-background-test-apk
+          path: test-apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -113,7 +123,10 @@ jobs:
             adb pull /sdcard/listentv-tablet.png screenshots/ListenTv-tablet.png
             adb logcat -d -s ListenTvGuide AndroidRuntime
             python3 -c 'import xml.etree.ElementTree as E; labels=[n.get("text", "") for n in E.parse("screenshots/ListenTv-tablet-ui.xml").iter("node")]; programmes=[s for s in labels if s.startswith("Now ·")]; print("GUIDE_UI_LABELS", labels[:90]); assert "51 channels" in labels; assert programmes, "No live guide titles in emulator"; print("GUIDE_UI_OK", programmes[:4])'
-            adb logcat -d -s AndroidRuntime > screenshots/runtime.txt
+            adb install test-apk/app-debug-androidTest.apk
+            adb shell am instrument -w -e class it.gianrolando.listentv.ScreenOffPlaybackTest it.gianrolando.listentv.test/androidx.test.runner.AndroidJUnitRunner | tee screenshots/background-test.txt
+            python3 -c 'from pathlib import Path; text=Path("screenshots/background-test.txt").read_text(); assert "OK (1 test)" in text and "FAILURES" not in text, text'
+            adb logcat -d -s AndroidRuntime ListenTvPlayback ListenTvBackgroundTest > screenshots/runtime.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

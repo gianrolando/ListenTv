@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
       MUTED = 0xff9ba9bf,
       MINT = 0xff74ebc4,
       ERROR = 0xffffaaab;
+  private boolean uiStarted;
   private Catalog catalog;
   private EpgGuide guide;
   private final android.os.Handler guideTimer =
@@ -273,11 +274,13 @@ public final class MainActivity extends Activity {
     menu.getMenu().add(0, 1, 0, R.string.add_source);
     menu.getMenu().add(0, 2, 1, R.string.about_app);
     menu.getMenu().add(0, 3, 2, R.string.about_audio);
+    menu.getMenu().add(0, 4, 3, R.string.background_playback);
     menu.setOnMenuItemClickListener(
         item -> {
           switch (item.getItemId()) {
             case 1 -> addChannel();
             case 2 -> showAbout();
+            case 4 -> showBackgroundPlayback();
             case 3 ->
                 new AlertDialog.Builder(this)
                     .setTitle(R.string.about_audio)
@@ -557,6 +560,30 @@ public final class MainActivity extends Activity {
     browser.setMediaItem(channel.item(this));
     browser.prepare();
     browser.play();
+    if (!preferences.getBoolean("background_setup_offered", false)
+        && (BackgroundPlayback.optimized(this) || BackgroundPlayback.restricted(this))) {
+      preferences.edit().putBoolean("background_setup_offered", true).apply();
+      showBackgroundPlayback();
+    }
+  }
+
+  private void showBackgroundPlayback() {
+    boolean restricted = BackgroundPlayback.restricted(this);
+    boolean optimized = BackgroundPlayback.optimized(this);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.background_playback)
+        .setMessage(
+            getString(R.string.background_explanation)
+                + "\n\n"
+                + getString(
+                    restricted
+                        ? R.string.background_restricted
+                        : optimized ? R.string.background_optimized : R.string.background_allowed))
+        .setPositiveButton(
+            optimized ? R.string.allow_background : R.string.app_settings,
+            (dialog, which) -> BackgroundPlayback.openSettings(this))
+        .setNegativeButton(R.string.close, null)
+        .show();
   }
 
   private void highlightCards() {
@@ -681,9 +708,15 @@ public final class MainActivity extends Activity {
   @Override
   protected void onStart() {
     super.onStart();
+    uiStarted = true;
     renderChannels();
     guide.addListener(guideChanged);
     guideTimer.post(guideTick);
+    if (connection != null) {
+      if (browser != null) browser.addListener(listener);
+      update();
+      return;
+    }
     connection =
         new MediaBrowser.Builder(
                 this, new SessionToken(this, new ComponentName(this, PlaybackService.class)))
@@ -694,7 +727,7 @@ public final class MainActivity extends Activity {
           if (connection != pending || pending.isCancelled()) return;
           try {
             browser = pending.get();
-            browser.addListener(listener);
+            if (uiStarted) browser.addListener(listener);
             update();
           } catch (Exception error) {
             status.setText(R.string.player_unavailable);
@@ -708,14 +741,23 @@ public final class MainActivity extends Activity {
     guide.removeListener(guideChanged);
     guideTimer.removeCallbacks(guideTick);
     if (browser != null) browser.removeListener(listener);
+    uiStarted = false;
+    // Keep an active or resolving playback bound when the screen turns off. The UI
+    // listener is detached; the service and media notification own the actual player.
+    if (!resolving && (browser == null || !browser.getPlayWhenReady())) releaseConnection();
+    super.onStop();
+  }
+
+  private void releaseConnection() {
+    if (browser != null) browser.removeListener(listener);
     if (connection != null) androidx.media3.session.MediaController.releaseFuture(connection);
     connection = null;
     browser = null;
-    super.onStop();
   }
 
   @Override
   protected void onDestroy() {
+    releaseConnection();
     if (preferences != null) preferences.unregisterOnSharedPreferenceChangeListener(errorListener);
     super.onDestroy();
   }
